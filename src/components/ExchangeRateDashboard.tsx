@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, DollarSign, Euro, TrendingUp } from "lucide-react";
 import { ExchangeRateCard } from "./ExchangeRateCard";
 import { ExchangeRateComparison } from "./ExchangeRateComparison";
+import { ForwardPriceCalculator } from "./ForwardPriceCalculator";
 import { ExchangeRateService } from "@/services/exchangeRateService";
 import { useToast } from "@/hooks/use-toast";
 
@@ -81,10 +82,15 @@ export const ExchangeRateDashboard = () => {
                 <p className="text-sm text-muted-foreground">USD Moyen</p>
                 <p className="text-2xl font-bold">
                   {bankRates.length > 0 
-                    ? (bankRates.reduce((acc, bank) => {
-                        const usd = bank.rates.find((r: any) => r.currency === 'USD');
-                        return acc + (usd ? (usd.buyRate + usd.sellRate) / 2 : 0);
-                      }, 0) / bankRates.length).toFixed(4)
+                    ? (() => {
+                        const commercialBanks = bankRates.filter(bank => !bank.bankName.includes('Al-Maghreb'));
+                        if (commercialBanks.length === 0) return "-.----";
+                        const sum = commercialBanks.reduce((acc, bank) => {
+                          const usd = bank.rates.find((r: any) => r.currency === 'USD');
+                          return acc + (usd ? (usd.buyRate + usd.sellRate) / 2 : 0);
+                        }, 0);
+                        return (sum / commercialBanks.length).toFixed(4);
+                      })()
                     : "-.----"
                   }
                 </p>
@@ -101,10 +107,15 @@ export const ExchangeRateDashboard = () => {
                 <p className="text-sm text-muted-foreground">EUR Moyen</p>
                 <p className="text-2xl font-bold">
                   {bankRates.length > 0 
-                    ? (bankRates.reduce((acc, bank) => {
-                        const eur = bank.rates.find((r: any) => r.currency === 'EUR');
-                        return acc + (eur ? (eur.buyRate + eur.sellRate) / 2 : 0);
-                      }, 0) / bankRates.length).toFixed(4)
+                    ? (() => {
+                        const commercialBanks = bankRates.filter(bank => !bank.bankName.includes('Al-Maghreb'));
+                        if (commercialBanks.length === 0) return "-.----";
+                        const sum = commercialBanks.reduce((acc, bank) => {
+                          const eur = bank.rates.find((r: any) => r.currency === 'EUR');
+                          return acc + (eur ? (eur.buyRate + eur.sellRate) / 2 : 0);
+                        }, 0);
+                        return (sum / commercialBanks.length).toFixed(4);
+                      })()
                     : "-.----"
                   }
                 </p>
@@ -118,8 +129,10 @@ export const ExchangeRateDashboard = () => {
                 <TrendingUp className="h-6 w-6 text-financial-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Banques Suivies</p>
-                <p className="text-2xl font-bold">{bankRates.length}</p>
+                <p className="text-sm text-muted-foreground">Banques Commerciales</p>
+                <p className="text-2xl font-bold">
+                  {bankRates.filter(bank => !bank.bankName.includes('Al-Maghreb')).length}
+                </p>
               </div>
             </div>
           </div>
@@ -132,6 +145,7 @@ export const ExchangeRateDashboard = () => {
               key={index}
               bankName={bank.bankName}
               rates={bank.rates}
+              bdtReferenceRates={bank.bdtReferenceRates}
               lastUpdated={bank.lastUpdated}
               isLoading={isLoading}
             />
@@ -145,21 +159,11 @@ export const ExchangeRateDashboard = () => {
           </div>
         )}
 
-        {/* Note technique */}
-        <div className="bg-financial-warning/10 border border-financial-warning/20 rounded-lg p-6">
-          <h3 className="text-lg font-semibold mb-2 text-financial-warning">
-            Note Technique - Intégration Puppeteer
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Actuellement, l'application utilise des données de démonstration. Pour intégrer le scraping réel avec Puppeteer :
-          </p>
-          <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-            <li>Créer une Supabase Edge Function qui utilise Puppeteer</li>
-            <li>Scraper les sites: bpnet.gbp.ma et attijarinet.attijariwafa.com</li>
-            <li>Retourner les données formatées via l'API</li>
-            <li>Mettre à jour le service pour appeler cette fonction</li>
-          </ul>
+        {/* Calculateur de prix forward */}
+        <div className="mb-8">
+          <ForwardPriceCalculator bankRates={bankRates} />
         </div>
+
       </div>
     </div>
   );
